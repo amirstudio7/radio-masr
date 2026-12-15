@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="راديو مصر">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div class="glow glow-a"></div>
@@ -24,6 +24,7 @@
 <div class="grain"></div>
 
 <header class="topbar">
+  <div class="topbar-inner">
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
@@ -56,6 +57,10 @@
       <span class="chip-sub" id="wDesc">بنجيب الجو…</span>
       <span class="w-extra" id="wExtra"></span>
     </button>
+    <button class="gear-btn" id="settingsBtn" type="button" aria-label="الإعدادات" title="الإعدادات" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h8.4M17.6 7H20"/><circle cx="15" cy="7" r="2.1"/><path d="M4 12h3.4M12.6 12H20"/><circle cx="10" cy="12" r="2.1"/><path d="M4 17h9.4M18.6 17H20"/><circle cx="16" cy="17" r="2.1"/></svg>
+    </button>
+  </div>
   </div>
 </header>
 
@@ -112,9 +117,9 @@
     <div class="console-foot">
       <span class="maker-mark" title="صُنع بواسطة أمير">Dev: Amir</span>
       <div class="foot-tools">
-        <button class="sleep-btn" id="sleepBtn" type="button" title="مؤقت النوم: ١٥ أو ٣٠ أو ٦٠ دقيقة">
+        <button class="sleep-chip" id="sleepChip" type="button" hidden title="مؤقت النوم شغال — دوس لتغييره">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.7A8.6 8.6 0 0 1 9.3 3.5a8.6 8.6 0 1 0 11.2 11.2Z"/></svg>
-          <span id="sleepLabel">مؤقت النوم</span>
+          <span>بيطفي بعد 0:00</span>
         </button>
         <span class="console-hint">اسحب مؤشر التردد لتتنقل بين المحطات</span>
       </div>
@@ -151,6 +156,38 @@
   <p class="fine">المحطات من <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a> · الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · من غير تسجيل ولا حساب.</p>
 </footer>
 
+<div class="sheet-backdrop" id="settingsSheet" hidden>
+  <div class="sheet" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">الإعدادات</h2>
+      <button class="sheet-close" id="settingsClose" type="button" aria-label="قفل الإعدادات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="set-row">
+      <div class="set-copy">
+        <span class="set-title">إضافة التطبيق على الشاشة الرئيسية</span>
+        <span class="set-sub" id="installState">تفتحه بضغطة واحدة زي أي تطبيق.</span>
+      </div>
+      <button class="set-action" id="installAction" type="button" hidden>أضفه للشاشة</button>
+    </div>
+
+    <div class="set-row set-row-col">
+      <span class="set-title">مؤقت النوم</span>
+      <div class="set-chips" id="sleepChips"></div>
+      <span class="set-sub" id="sleepState">التشغيل بيقف لوحده بعد المدة اللي تختارها.</span>
+    </div>
+
+    <div class="set-row set-row-col">
+      <span class="set-title">مدينة الجو</span>
+      <div class="set-chips" id="cityChips"></div>
+    </div>
+
+    <p class="sheet-foot">راديو مصر · بث مباشر من غير تسجيل ولا حساب</p>
+  </div>
+</div>
+
 <section class="install-card" id="installCard" aria-hidden="true" aria-labelledby="installTitle">
   <img class="install-icon" src="icons/icon-192.png" alt="" width="42" height="42">
   <div class="install-body">
@@ -168,6 +205,6 @@
 <div class="toast" id="toast" role="status"></div>
 <audio id="audio" preload="none"></audio>
 <script src="stations.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
