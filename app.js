@@ -5,9 +5,9 @@
   var STATIONS = (window.STATIONS || []).slice();
   var CATEGORIES = window.CATEGORIES || [];
 
-  /* رقم واتساب المطور — يُكتب هنا بصيغة دولية بدون + (مثال: 201234567890).
+  /* لينك واتساب المطور — بيتحط هنا زي ما هو، وبيظهر في خانة "معلومات المطور" بس.
      طالما فاضي، الزرار بيظهر كخانة "قريبًا" من غير لينك. */
-  var WA_NUMBER = '';
+  var WA_LINK = 'https://wa.me/201108932566?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D9%85%D9%88%D9%82%D8%B9+%D8%B1%D8%A7%D8%AF%D9%8A%D9%88+%D9%85%D8%B5%D8%B1.';
 
   var audio = document.getElementById('audio');
 
@@ -570,8 +570,8 @@
   /* ---------- خانة التواصل (واتساب) في معلومات المطور ---------- */
   (function wireDevContact() {
     if (!els.waLink) return;
-    if (WA_NUMBER) {
-      els.waLink.href = 'https://wa.me/' + WA_NUMBER;
+    if (WA_LINK) {
+      els.waLink.href = WA_LINK;
       els.waLink.classList.remove('is-pending');
       els.waLink.setAttribute('aria-label', 'تواصل مع المطور على واتساب');
       els.waLink.title = 'تواصل مع المطور على واتساب';
