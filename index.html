@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راديو مصر — كل محطات الراديو المصرية في مكان واحد</title>
+<meta name="description" content="اسمع محطات الراديو المصرية بث مباشر من غير تسجيل ولا تحميل، مع الوقت والتاريخ ودرجة الحرارة في مصر.">
+<meta name="theme-color" content="#120d09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120d09'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e9b154'/%3E%3Cg stroke='%23e9b154' stroke-width='3.5' fill='none' stroke-linecap='round'%3E%3Cpath d='M20 20a17 17 0 0 0 0 24'/%3E%3Cpath d='M44 20a17 17 0 0 1 0 24'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+<div class="grain"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <circle cx="24" cy="24" r="4.4" fill="currentColor" stroke="none"/>
+        <path d="M15.5 15.5a12 12 0 0 0 0 17"/>
+        <path d="M32.5 15.5a12 12 0 0 1 0 17"/>
+        <path d="M9.5 9.5a20 20 0 0 0 0 29"/>
+        <path d="M38.5 9.5a20 20 0 0 1 0 29"/>
+      </svg>
+    </span>
+    <div class="brand-text">
+      <h1>راديو مصر</h1>
+      <p>بث مباشر من كل محطات مصر</p>
+    </div>
+  </div>
+
+  <div class="status-cluster">
+    <div class="chip-card clock-card">
+      <span class="chip-label">توقيت القاهرة</span>
+      <span class="clock" id="clock">--:--</span>
+      <span class="chip-sub" id="date">…</span>
+      <span class="chip-sub hijri" id="hijri"></span>
+    </div>
+    <button class="chip-card weather-card" id="weatherBtn" title="تغيير المدينة">
+      <span class="chip-label" id="wCity">القاهرة</span>
+      <span class="weather-row">
+        <span class="w-icon" id="wIcon" aria-hidden="true">☁</span>
+        <span class="w-temp"><span id="wTemp">--</span><span class="deg">°</span></span>
+      </span>
+      <span class="chip-sub" id="wDesc">بنجيب الجو…</span>
+      <span class="w-extra" id="wExtra"></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="console" id="console" aria-label="مشغل الراديو">
+    <div class="console-top">
+      <div class="now">
+        <div class="now-art" id="nowArt">
+          <span class="now-initials" id="nowInitials">♪</span>
+          <span class="ring"></span>
+        </div>
+        <div class="now-text">
+          <span class="on-air" id="onAir"><i></i> جاهز للتشغيل</span>
+          <h2 id="nowName">اختار محطة وابدأ</h2>
+          <p id="nowMeta">أكتر من ٢٥ محطة مصرية — أغاني، قرآن، رياضة ومجتمع</p>
+        </div>
+      </div>
+      <div class="viz-wrap">
+        <canvas id="viz" width="600" height="120" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <div class="console-bottom">
+      <div class="transport">
+        <button class="tbtn" id="prevBtn" title="المحطة السابقة (←)" aria-label="المحطة السابقة">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5.6v12.8c0 .8-.9 1.3-1.6.9l-9.3-6.4a1.1 1.1 0 0 1 0-1.8l9.3-6.4c.7-.5 1.6 0 1.6.9Z"/></svg>
+        </button>
+        <button class="play" id="playBtn" aria-label="تشغيل">
+          <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.1v13.8c0 .9 1 1.4 1.7.9l10.2-6.9c.7-.5.7-1.4 0-1.8L9.7 4.2C9 3.7 8 4.2 8 5.1Z"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></svg>
+          <span class="spinner"></span>
+        </button>
+        <button class="tbtn" id="nextBtn" title="المحطة التالية (→)" aria-label="المحطة التالية">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5.6v12.8c0 .8.9 1.3 1.6.9l9.3-6.4a1.1 1.1 0 0 0 0-1.8L5.6 4.7C4.9 4.2 4 4.7 4 5.6Z"/></svg>
+        </button>
+      </div>
+
+      <div class="volume">
+        <div class="knob" id="knob" role="slider" tabindex="0" aria-label="الصوت" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
+          <span class="knob-face"><span class="knob-notch"></span></span>
+        </div>
+        <span class="vol-label" id="volLabel">٨٠٪</span>
+      </div>
+
+      <div class="dial" id="dial" title="اسحب المؤشر لتغيير المحطة">
+        <div class="dial-scale" id="dialScale"></div>
+        <div class="dial-needle" id="dialNeedle"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stations" id="stationsSection">
+    <div class="stations-head">
+      <h2>المحطات <span class="count" id="count"></span></h2>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="search" type="search" placeholder="دوّر على محطة…" autocomplete="off">
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>مفيش محطة بالاسم ده. جرّب كلمة تانية.</p>
+  </section>
+</main>
+
+<footer>
+  <p>بث مباشر من محطات مصر — من غير تسجيل ولا حساب.</p>
+  <p class="fine">المحطات من <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a> · الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+<audio id="audio" preload="none"></audio>
+<script src="stations.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
