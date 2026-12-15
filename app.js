@@ -149,7 +149,7 @@
     var now = new Date();
     els.clock.textContent = timeFmt.format(now);
     els.date.textContent = dateFmt.format(now);
-    try { els.hijri.textContent = hijriFmt.format(now) + ' هـ'; } catch (e) { els.hijri.textContent = ''; }
+    try { els.hijri.textContent = hijriFmt.format(now); } catch (e) { els.hijri.textContent = ''; }
   }
   tickClock();
   setInterval(tickClock, 1000);
@@ -208,7 +208,7 @@
     for (var f = min; f <= max; f += 2) {
       var s = document.createElement('span');
       s.textContent = f;
-      s.style.insetInlineStart = ((f - min) / (max - min) * 100) + '%';
+      s.style.insetInlineStart = (4 + (f - min) / (max - min) * 92) + '%';
       els.dialScale.appendChild(s);
     }
   })();
@@ -448,9 +448,12 @@
   /* ---------- التشغيل ---------- */
   function setLoading(on) {
     document.body.classList.toggle('loading', !!on);
+    if (on) els.onAir.innerHTML = '<i></i> جاري توصيل البث';
   }
   function setPlaying(on) {
     state.playing = !!on;
+    if (state.playing) els.onAir.innerHTML = '<i></i> بث مباشر';
+    else if (state.current !== -1 && !document.body.classList.contains('loading')) els.onAir.innerHTML = '<i></i> اضغط تشغيل';
     document.body.classList.toggle('playing', state.playing);
     els.playBtn.setAttribute('aria-label', state.playing ? 'إيقاف مؤقت' : 'تشغيل');
     if (navigator.mediaSession) {
@@ -463,7 +466,7 @@
     var label = catLabel(s.cat);
     els.nowMeta.textContent = s.sub + (label ? ' · ' + label : '') + (s.bitrate ? ' · ' + s.bitrate + ' kbps' : '');
     fillArt(els.nowArt, s);
-    els.onAir.innerHTML = '<i></i> بث مباشر';
+    els.onAir.innerHTML = '<i></i> اضغط تشغيل';
     document.title = s.name + ' — راديو مصر';
     if (navigator.mediaSession && window.MediaMetadata) {
       try {
@@ -472,10 +475,12 @@
     }
   }
 
+  var playAttempt = 0;
   function play(index) {
     if (!STATIONS.length) return;
     index = ((index % STATIONS.length) + STATIONS.length) % STATIONS.length;
     var s = STATIONS[index];
+    var attempt = ++playAttempt;
     state.current = index;
     save('re-last', s.id);
 
@@ -490,9 +495,11 @@
     var p = audio.play();
     if (p && p.catch) {
       p.then(function () {
+        if (attempt !== playAttempt) return;
         setLoading(false);
         setPlaying(true);
-      }).catch(function () {
+      }).catch(function (err) {
+        if (attempt !== playAttempt || err.name === 'AbortError') return;
         setLoading(false);
         setPlaying(false);
         toast('مش قادر أشغّل «' + s.name + '». جرّب محطة تانية.');
@@ -509,14 +516,19 @@
   }
 
   els.playBtn.addEventListener('click', function () {
-    if (state.current === -1) { play(0); return; }
+    if (state.current === -1 || !audio.getAttribute('src') || audio.error) {
+      play(state.current === -1 ? 0 : state.current); return;
+    }
     if (audio.paused) {
       setLoading(true);
+      var attempt = ++playAttempt;
       var p = audio.play();
       if (p && p.catch) {
-        p.then(function () { setLoading(false); setPlaying(true); })
-         .catch(function () {
+        p.then(function () { if (attempt === playAttempt) { setLoading(false); setPlaying(true); } })
+         .catch(function (err) {
+           if (attempt !== playAttempt || err.name === 'AbortError') return;
            setLoading(false);
+           setPlaying(false);
            toast('مش قادر أكمل التشغيل. جرّب محطة تانية.');
          });
       }
@@ -572,11 +584,13 @@
     if (!els.waLink) return;
     if (WA_LINK) {
       els.waLink.href = WA_LINK;
+      els.waLink.hidden = false;
       els.waLink.classList.remove('is-pending');
       els.waLink.setAttribute('aria-label', 'تواصل مع المطور على واتساب');
       els.waLink.title = 'تواصل مع المطور على واتساب';
     } else {
       els.waLink.removeAttribute('href');
+      els.waLink.hidden = true;
       els.waLink.classList.add('is-pending');
       els.waLink.setAttribute('aria-disabled', 'true');
       els.waLink.title = 'رقم التواصل قريبًا';

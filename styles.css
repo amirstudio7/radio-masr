@@ -262,7 +262,7 @@ body.loading .play svg{opacity:.35}
 }
 .maker-mark{
   font-family:var(--font-head);font-weight:600;font-size:10.5px;letter-spacing:2.6px;
-  color:rgba(233,177,84,.42);text-transform:uppercase;
+  color:rgba(233,177,84,.56);direction:ltr;
   padding-inline-start:2px;user-select:none;
 }
 .console-hint{font-size:10.5px;color:rgba(168,148,121,.55);letter-spacing:.2px}
@@ -456,3 +456,7 @@ footer{
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+.dev-wa[hidden]{display:none}
+.card:focus-within .card-fav{opacity:1}
+@media (hover:none){.card-fav{opacity:.8}}
