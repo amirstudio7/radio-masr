@@ -465,7 +465,10 @@ footer{
   .grid{grid-template-columns:1fr}
   .search-wrap{width:100%}
   .console-hint{display:none}
-  .vol-slider{width:112px}
+  .console-bottom{grid-template-columns:1fr;row-gap:16px}
+  .transport{justify-self:center}
+  .volume{justify-self:stretch;width:100%}
+  .vol-slider{width:auto;flex:1}
   .foot-tools{gap:9px}
   .install-card{inset-inline:10px;bottom:10px;padding:13px 14px}
   .sheet-backdrop{padding:10px}
