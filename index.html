@@ -10,7 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="راديو مصر">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <div class="glow glow-a"></div>
@@ -89,10 +95,12 @@
       </div>
 
       <div class="volume">
-        <div class="knob" id="knob" role="slider" tabindex="0" aria-label="الصوت" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
-          <span class="knob-face"><span class="knob-notch"></span></span>
-        </div>
-        <span class="vol-label" id="volLabel">٨٠٪</span>
+        <button class="vol-mute" id="volMute" type="button" aria-label="كتم الصوت" aria-pressed="false" title="كتم الصوت">
+          <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M16 9.2a4.2 4.2 0 0 1 0 5.6"/><path d="M18.7 6.6a8 8 0 0 1 0 10.8"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="m16.4 9.6 4.6 4.8"/><path d="m21 9.6-4.6 4.8"/></svg>
+        </button>
+        <input class="vol-slider" id="vol" type="range" min="0" max="100" step="1" value="80" dir="ltr" aria-label="مستوى الصوت">
+        <span class="vol-label" id="volLabel">80٪</span>
       </div>
 
       <div class="dial" id="dial" title="اسحب المؤشر لتغيير المحطة">
@@ -103,7 +111,13 @@
 
     <div class="console-foot">
       <span class="maker-mark" title="صُنع بواسطة أمير">Dev: Amir</span>
-      <span class="console-hint">اسحب مؤشر التردد لتتنقل بين المحطات</span>
+      <div class="foot-tools">
+        <button class="sleep-btn" id="sleepBtn" type="button" title="مؤقت النوم: ١٥ أو ٣٠ أو ٦٠ دقيقة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.7A8.6 8.6 0 0 1 9.3 3.5a8.6 8.6 0 1 0 11.2 11.2Z"/></svg>
+          <span id="sleepLabel">مؤقت النوم</span>
+        </button>
+        <span class="console-hint">اسحب مؤشر التردد لتتنقل بين المحطات</span>
+      </div>
     </div>
   </section>
 
@@ -137,9 +151,23 @@
   <p class="fine">المحطات من <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a> · الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · من غير تسجيل ولا حساب.</p>
 </footer>
 
+<section class="install-card" id="installCard" aria-hidden="true" aria-labelledby="installTitle">
+  <img class="install-icon" src="icons/icon-192.png" alt="" width="42" height="42">
+  <div class="install-body">
+    <p class="install-title" id="installTitle">خلي راديو مصر على شاشتك الرئيسية</p>
+    <p class="install-text install-text-native">تفتحه بضغطة واحدة زي أي تطبيق، من غير ما تدور على اللينك كل مرة.</p>
+    <p class="install-text install-text-ios">دوس على زرار المشاركة <span class="ios-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8.2 7.3 3.8-3.8 3.8 3.8"/><path d="M7 11.5H5.5v9h13v-9H17"/></svg></span> تحت، وبعدين اختار «إضافة إلى الشاشة الرئيسية».</p>
+    <p class="install-text install-text-manual">من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>
+    <div class="install-actions">
+      <button class="install-yes" id="installYes" type="button">أضفه للشاشة</button>
+      <button class="install-no" id="installNo" type="button">مش دلوقتي</button>
+    </div>
+  </div>
+</section>
+
 <div class="toast" id="toast" role="status"></div>
 <audio id="audio" preload="none"></audio>
 <script src="stations.js?v=5"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

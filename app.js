@@ -28,8 +28,14 @@
     playBtn: document.getElementById('playBtn'),
     prevBtn: document.getElementById('prevBtn'),
     nextBtn: document.getElementById('nextBtn'),
-    knob: document.getElementById('knob'),
+    vol: document.getElementById('vol'),
     volLabel: document.getElementById('volLabel'),
+    volMute: document.getElementById('volMute'),
+    sleepBtn: document.getElementById('sleepBtn'),
+    sleepLabel: document.getElementById('sleepLabel'),
+    installCard: document.getElementById('installCard'),
+    installYes: document.getElementById('installYes'),
+    installNo: document.getElementById('installNo'),
     dialNeedle: document.getElementById('dialNeedle'),
     dialScale: document.getElementById('dialScale'),
     dial: document.getElementById('dial'),
@@ -50,6 +56,7 @@
     playing: false,
     favorites: read('re-favs', []),
     volume: read('re-vol', 0.8),
+    muted: read('re-muted', false),
     city: read('re-city', 0)
   };
 
@@ -270,45 +277,36 @@
   }
   requestAnimationFrame(drawViz);
 
-  /* ---------- الصوت ---------- */
+  /* ---------- الصوت: سلايدر بيتبع الصباع على طول ---------- */
   function applyVolume() {
-    audio.volume = state.volume;
+    audio.volume = state.muted ? 0 : state.volume;
     var pct = Math.round(state.volume * 100);
-    els.volLabel.textContent = pct + '٪';
-    els.knob.setAttribute('aria-valuenow', String(pct));
-    var deg = -140 + state.volume * 280;
-    els.knob.querySelector('.knob-notch').style.transform = 'translateX(-50%) rotate(' + deg + 'deg)';
+    els.vol.value = String(pct);
+    els.vol.style.setProperty('--v', pct + '%');
+    els.volLabel.textContent = state.muted ? 'كتم' : pct + '٪';
+    els.volMute.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    els.volMute.title = state.muted ? 'إلغاء الكتم' : 'كتم الصوت';
+    els.volMute.setAttribute('aria-label', state.muted ? 'إلغاء الكتم' : 'كتم الصوت');
+    document.body.classList.toggle('muted', state.muted);
   }
   applyVolume();
 
-  (function knobDrag() {
-    var dragging = false, startY = 0, startVol = 0;
-    els.knob.addEventListener('pointerdown', function (e) {
-      dragging = true; startY = e.clientY; startVol = state.volume;
-      els.knob.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    els.knob.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
-      var delta = (startY - e.clientY) / 160;
-      state.volume = Math.min(1, Math.max(0, startVol + delta));
-      applyVolume();
-    });
-    els.knob.addEventListener('pointerup', function () {
-      if (!dragging) return;
-      dragging = false; save('re-vol', state.volume);
-    });
-    els.knob.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      state.volume = Math.min(1, Math.max(0, state.volume + (e.deltaY < 0 ? 0.06 : -0.06)));
-      applyVolume(); save('re-vol', state.volume);
-    }, { passive: false });
-    els.knob.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { state.volume = Math.min(1, state.volume + 0.05); applyVolume(); }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { state.volume = Math.max(0, state.volume - 0.05); applyVolume(); }
-      save('re-vol', state.volume);
-    });
-  })();
+  els.vol.addEventListener('input', function () {
+    state.volume = Number(els.vol.value) / 100;
+    if (state.volume > 0 && state.muted) state.muted = false;
+    applyVolume();
+  });
+  els.vol.addEventListener('change', function () {
+    save('re-vol', state.volume);
+    save('re-muted', state.muted);
+  });
+  els.volMute.addEventListener('click', function () {
+    state.muted = !state.muted;
+    if (!state.muted && state.volume === 0) state.volume = 0.5;
+    applyVolume();
+    save('re-vol', state.volume);
+    save('re-muted', state.muted);
+  });
 
   /* ---------- سحب المؤشر ---------- */
   (function dialDrag() {
@@ -489,6 +487,7 @@
     setLoading(true);
     setPlaying(false);
 
+    retriedOnce = false;
     audio.pause();
     audio.src = s.url;
     audio.load();
@@ -548,11 +547,25 @@
   audio.addEventListener('pause', function () { setPlaying(false); });
   audio.addEventListener('waiting', function () { if (state.current !== -1) setLoading(true); });
   audio.addEventListener('stalled', function () { if (state.current !== -1) setLoading(true); });
+  /* لو البث قطع مرة واحدة، بنجرب تاني لوحدنا قبل ما نقول للمستخدم إنها واقفة */
+  var retriedOnce = false;
   audio.addEventListener('error', function () {
     if (state.current === -1) return;
+    var s = STATIONS[state.current];
+    if (!retriedOnce) {
+      retriedOnce = true;
+      setLoading(true);
+      setTimeout(function () {
+        if (state.current === -1 || STATIONS[state.current] !== s) return;
+        audio.load();
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () {});
+      }, 2200);
+      return;
+    }
     setLoading(false);
     setPlaying(false);
-    toast('«' + STATIONS[state.current].name + '» واقفة دلوقتي. جرّب محطة تانية.');
+    toast('«' + s.name + '» واقفة دلوقتي. جرّب محطة تانية.');
   });
 
   if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
@@ -577,6 +590,8 @@
     if (e.code === 'Space') { e.preventDefault(); els.playBtn.click(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); els.prevBtn.click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); els.nextBtn.click(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); state.muted = false; state.volume = Math.min(1, state.volume + 0.05); applyVolume(); save('re-vol', state.volume); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); state.volume = Math.max(0, state.volume - 0.05); applyVolume(); save('re-vol', state.volume); }
   });
 
   /* ---------- خانة التواصل (واتساب) في معلومات المطور ---------- */
@@ -596,6 +611,156 @@
       els.waLink.title = 'رقم التواصل قريبًا';
     }
   })();
+
+  /* ---------- مؤقت النوم ---------- */
+  var SLEEP_STEPS = [15, 30, 60];
+  var sleepIndex = -1;
+  var sleepEnd = 0;
+  var sleepMinutes = 0;
+
+  function renderSleep() {
+    if (!sleepEnd) {
+      els.sleepBtn.classList.remove('on');
+      els.sleepLabel.textContent = 'مؤقت النوم';
+      return;
+    }
+    var left = Math.max(0, Math.round((sleepEnd - Date.now()) / 1000));
+    var m = Math.floor(left / 60);
+    var s = left % 60;
+    els.sleepBtn.classList.add('on');
+    els.sleepLabel.textContent = 'بيطفي بعد ' + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function setSleep(i) {
+    sleepIndex = i;
+    if (i < 0) {
+      sleepEnd = 0;
+      sleepMinutes = 0;
+      renderSleep();
+      toast('مؤقت النوم اتلغى');
+      return;
+    }
+    sleepMinutes = SLEEP_STEPS[i];
+    sleepEnd = Date.now() + sleepMinutes * 60000;
+    renderSleep();
+    toast('هوقف التشغيل بعد ' + sleepMinutes + ' دقيقة');
+  }
+
+  els.sleepBtn.addEventListener('click', function () {
+    setSleep(sleepIndex >= SLEEP_STEPS.length - 1 ? -1 : sleepIndex + 1);
+  });
+
+  setInterval(function () {
+    if (!sleepEnd) return;
+    if (Date.now() >= sleepEnd) {
+      var wasPlaying = !audio.paused;
+      sleepEnd = 0;
+      sleepMinutes = 0;
+      sleepIndex = -1;
+      renderSleep();
+      if (wasPlaying) { audio.pause(); setPlaying(false); }
+      toast('مؤقت النوم خلص');
+      return;
+    }
+    renderSleep();
+  }, 1000);
+
+  /* ---------- دعوة إضافة التطبيق على الشاشة الرئيسية ---------- */
+  (function installPrompt() {
+    var card = els.installCard;
+    if (!card) return;
+
+    var KEY = 're-install';
+    var MIN_SECONDS = 60;
+    var SNOOZE_DAYS = 30;
+    var prefs = read(KEY, { dismissed: 0, at: 0, done: false });
+    var deferred = null;
+    var shown = false;
+    var listened = 0;
+    var lastTick = 0;
+
+    function standalone() {
+      try { if (window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+      try { if (window.matchMedia('(display-mode: fullscreen)').matches) return true; } catch (e) {}
+      return navigator.standalone === true;
+    }
+    function isIOS() {
+      var ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return true;
+      return /Macintosh/i.test(ua) && 'ontouchend' in document;
+    }
+    function onPhone() {
+      return /Android|iPhone|iPad|iPod|Mobile|SamsungBrowser/i.test(navigator.userAgent || '');
+    }
+    function hide() {
+      card.classList.remove('show');
+      card.setAttribute('aria-hidden', 'true');
+    }
+    function remember(kind) {
+      if (kind === 'done') prefs.done = true;
+      else prefs.dismissed += 1;
+      prefs.at = Date.now();
+      save(KEY, prefs);
+    }
+    function show() {
+      var mode = deferred ? 'native' : (isIOS() ? 'ios' : 'manual');
+      card.classList.remove('is-native', 'is-ios', 'is-manual');
+      card.classList.add('is-' + mode);
+      card.setAttribute('aria-hidden', 'false');
+      card.classList.add('show');
+      shown = true;
+    }
+    function skip() {
+      if (prefs.done || standalone()) return true;
+      if (prefs.dismissed >= 2) return true;
+      if (prefs.dismissed > 0 && (Date.now() - prefs.at) < SNOOZE_DAYS * 86400000) return true;
+      if (!deferred && !onPhone()) return true;
+      return false;
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      if (!shown && listened >= MIN_SECONDS && !skip()) show();
+    });
+    window.addEventListener('appinstalled', function () {
+      remember('done');
+      hide();
+    });
+
+    setInterval(function () {
+      if (shown) return;
+      if (!state.playing) { lastTick = 0; return; }
+      var now = Date.now();
+      if (lastTick) listened += (now - lastTick) / 1000;
+      lastTick = now;
+      if (listened >= MIN_SECONDS && !skip()) show();
+    }, 1000);
+
+    els.installNo.addEventListener('click', function () {
+      remember('later');
+      hide();
+    });
+    els.installYes.addEventListener('click', function () {
+      var ev = deferred;
+      if (!ev) { hide(); return; }
+      deferred = null;
+      try { ev.prompt(); } catch (e) { hide(); return; }
+      Promise.resolve(ev.userChoice).then(function (res) {
+        if (res && res.outcome === 'accepted') remember('done');
+        else remember('later');
+      }).catch(function () {
+        remember('later');
+      }).then(hide);
+    });
+  })();
+
+  /* ---------- service worker: التطبيق يفتح من غير نت ---------- */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 
   /* ---------- البداية ---------- */
   renderChips();
