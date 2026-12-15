@@ -8,7 +8,7 @@ window.STATIONS = [
   { id:"90s",           name:"تسعينات إف إم",         sub:"90s FM",               cat:"music",     url:"https://eu1.fastcast4u.com/proxy/prontofm?mp=/1", logo:"logos/90s.png", bitrate:128 },
   { id:"arabdrama",     name:"عرب ميكس دراما",        sub:"Arab Mix Drama",       cat:"drama",     url:"https://stream.zeno.fm/egynebf171zuv.acc", logo:"logos/arabdrama.png", bitrate:128 },
   { id:"betary",        name:"راديو هواها بيطري",     sub:"Hawaha Betary",        cat:"community", url:"https://s44.myradiostream.com/9204/listen.mp3", logo:"logos/betary.png", bitrate:96 },
-  { id:"quran",     label:"قرآن وترتيل" },
+  { id:"quran",         name:"إذاعة القرآن الكريم من القاهرة",   sub:"Holy Quran Radio Cairo",     cat:"quran",     url:"https://radio.xecod.com/station/quran-cairo", logo:"", bitrate:128 },
   { id:"afasy",         name:"مشاري العفاسي",         sub:"Mishary Alafasy",      cat:"quran",     url:"https://qurango.net/radio/mishary_alafasi", logo:"", bitrate:128 },
   { id:"ismail",        name:"مصطفى إسماعيل",         sub:"Mustafa Ismail",       cat:"quran",     url:"https://qurango.net/radio/mustafa_ismail", logo:"", bitrate:128 },
   { id:"hussary",       name:"محمود خليل الحصري",     sub:"Al-Hussary",           cat:"quran",     url:"https://qurango.net/radio/mahmoud_khalil_alhussary", logo:"", bitrate:128 },
