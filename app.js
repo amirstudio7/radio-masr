@@ -4,6 +4,11 @@
 
   var STATIONS = (window.STATIONS || []).slice();
   var CATEGORIES = window.CATEGORIES || [];
+
+  /* رقم واتساب المطور — يُكتب هنا بصيغة دولية بدون + (مثال: 201234567890).
+     طالما فاضي، الزرار بيظهر كخانة "قريبًا" من غير لينك. */
+  var WA_NUMBER = '';
+
   var audio = document.getElementById('audio');
 
   var els = {
@@ -19,7 +24,6 @@
     nowName: document.getElementById('nowName'),
     nowMeta: document.getElementById('nowMeta'),
     nowArt: document.getElementById('nowArt'),
-    nowInitials: document.getElementById('nowInitials'),
     onAir: document.getElementById('onAir'),
     playBtn: document.getElementById('playBtn'),
     prevBtn: document.getElementById('prevBtn'),
@@ -35,7 +39,8 @@
     count: document.getElementById('count'),
     empty: document.getElementById('empty'),
     viz: document.getElementById('viz'),
-    toast: document.getElementById('toast')
+    toast: document.getElementById('toast'),
+    waLink: document.getElementById('waLink')
   };
 
   var state = {
@@ -57,6 +62,9 @@
     { name: 'أسوان',       lat: 24.0889, lon: 32.8998 }
   ];
 
+  /* ألوان الخلفيات البديلة لكل تصنيف */
+  var CAT_HUE = { music: 32, classics: 12, quran: 150, drama: 282, community: 196 };
+
   function read(key, fallback) {
     try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
     catch (e) { return fallback; }
@@ -74,9 +82,47 @@
     for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
     return h;
   }
-  function artStyle(seed) {
-    var h = hueFor(seed);
-    return 'background:linear-gradient(150deg,hsl(' + h + ',52%,26%),hsl(' + ((h + 40) % 360) + ',46%,13%));color:hsl(' + h + ',72%,72%)';
+  function tintFor(s) {
+    var base = CAT_HUE[s.cat] !== undefined ? CAT_HUE[s.cat] : 32;
+    return (base + (hueFor(s.id) % 17) - 8 + 360) % 360;
+  }
+  function catLabel(id) {
+    var found = CATEGORIES.filter(function (c) { return c.id === id; })[0];
+    return found ? found.label : '';
+  }
+
+  /* ---------- غلاف المحطة (لوجو أو بديل مصمم) ---------- */
+  function placeholderArt(s) {
+    var ph = document.createElement('span');
+    ph.className = 'art-ph';
+    ph.style.setProperty('--h', String(tintFor(s)));
+    var ini = document.createElement('span');
+    ini.className = 'art-initial';
+    ini.textContent = initials(s.name);
+    ph.appendChild(ini);
+    return ph;
+  }
+
+  function fillArt(host, s) {
+    var keep = host.querySelector('.ring');
+    Array.prototype.slice.call(host.children).forEach(function (c) {
+      if (c !== keep) host.removeChild(c);
+    });
+    var node;
+    if (s && s.logo) {
+      var img = document.createElement('img');
+      img.src = s.logo;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', function () {
+        if (img.parentNode === host) host.replaceChild(placeholderArt(s), img);
+      });
+      node = img;
+    } else {
+      node = placeholderArt(s || { id: 'radio', name: '♪', cat: 'music' });
+    }
+    host.insertBefore(node, keep || null);
   }
 
   /* ---------- toast ---------- */
@@ -88,7 +134,7 @@
     toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 3800);
   }
 
-  /* ---------- clock + date ---------- */
+  /* ---------- الساعة والتاريخ ---------- */
   var timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
     timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
   });
@@ -108,7 +154,7 @@
   tickClock();
   setInterval(tickClock, 1000);
 
-  /* ---------- weather ---------- */
+  /* ---------- الجو ---------- */
   var WEATHER = {
     0: ['صافي', '☀️'], 1: ['صافي إلى حد ما', '🌤️'], 2: ['غيوم متفرقة', '⛅'], 3: ['غائم', '☁️'],
     45: ['شبورة', '🌫️'], 48: ['شبورة متجمدة', '🌫️'],
@@ -156,7 +202,7 @@
     loadWeather();
   });
 
-  /* ---------- dial ---------- */
+  /* ---------- مؤشر التردد ---------- */
   (function buildDial() {
     var min = 88, max = 108;
     for (var f = min; f <= max; f += 2) {
@@ -174,7 +220,7 @@
     els.dialNeedle.style.insetInlineStart = pct + '%';
   }
 
-  /* ---------- visualizer ---------- */
+  /* ---------- الرسم البياني للصوت ---------- */
   var vizCtx = els.viz.getContext('2d');
   var bars = 44;
   var levels = new Array(bars).fill(0.08);
@@ -183,7 +229,7 @@
   function drawViz() {
     var dpr = window.devicePixelRatio || 1;
     var w = els.viz.clientWidth || 600;
-    var h = 104;
+    var h = 106;
     if (els.viz.width !== Math.round(w * dpr) || els.viz.height !== Math.round(h * dpr)) {
       els.viz.width = Math.round(w * dpr);
       els.viz.height = Math.round(h * dpr);
@@ -192,7 +238,7 @@
     vizCtx.clearRect(0, 0, w, h);
 
     var bw = w / bars;
-    var energy = state.playing ? 1 : 0.42;
+    var energy = state.playing ? 1 : 0.4;
     t += 0.045;
     for (var i = 0; i < bars; i++) {
       var wave = Math.sin(t * 1.6 + i * 0.42) * 0.5 + 0.5;
@@ -203,9 +249,9 @@
       var x = i * bw + bw * 0.18;
       var y = h - bh;
       var g = vizCtx.createLinearGradient(0, y, 0, h);
-      g.addColorStop(0, 'rgba(255,222,168,.95)');
-      g.addColorStop(0.55, 'rgba(233,177,84,.85)');
-      g.addColorStop(1, 'rgba(150,98,30,.28)');
+      g.addColorStop(0, 'rgba(255,226,175,.96)');
+      g.addColorStop(0.55, 'rgba(233,177,84,.86)');
+      g.addColorStop(1, 'rgba(148,96,28,.26)');
       vizCtx.fillStyle = g;
       var r = Math.min(bw * 0.3, 3);
       roundRect(vizCtx, x, y, Math.max(2, bw * 0.64), bh, r);
@@ -224,7 +270,7 @@
   }
   requestAnimationFrame(drawViz);
 
-  /* ---------- volume ---------- */
+  /* ---------- الصوت ---------- */
   function applyVolume() {
     audio.volume = state.volume;
     var pct = Math.round(state.volume * 100);
@@ -264,7 +310,7 @@
     });
   })();
 
-  /* ---------- dial drag ---------- */
+  /* ---------- سحب المؤشر ---------- */
   (function dialDrag() {
     var dragging = false;
     function pick(e) {
@@ -284,7 +330,7 @@
     els.dial.addEventListener('pointercancel', function () { dragging = false; });
   })();
 
-  /* ---------- station grid ---------- */
+  /* ---------- شبكة المحطات ---------- */
   function visibleStations() {
     var q = state.query.trim().toLowerCase();
     return STATIONS.map(function (s, i) { return { s: s, i: i }; }).filter(function (o) {
@@ -299,13 +345,26 @@
     });
   }
 
+  function countFor(id) {
+    if (id === 'all') return STATIONS.length;
+    if (id === 'favs') return state.favorites.length;
+    return STATIONS.filter(function (s) { return s.cat === id; }).length;
+  }
+
   function renderChips() {
     els.chips.innerHTML = '';
     var all = CATEGORIES.concat([{ id: 'favs', label: '⭐ المفضلة' }]);
     all.forEach(function (c) {
       var b = document.createElement('button');
       b.className = 'chip' + (state.filter === c.id ? ' active' : '');
-      b.textContent = c.label;
+      var label = document.createElement('span');
+      label.textContent = c.label;
+      var num = document.createElement('span');
+      num.className = 'chip-count';
+      num.textContent = countFor(c.id);
+      b.appendChild(label);
+      b.appendChild(num);
+      b.setAttribute('aria-pressed', state.filter === c.id ? 'true' : 'false');
       b.addEventListener('click', function () {
         state.filter = c.id;
         renderChips();
@@ -331,8 +390,7 @@
 
       var art = document.createElement('span');
       art.className = 'card-art';
-      art.setAttribute('style', artStyle(s.id));
-      art.textContent = initials(s.name);
+      fillArt(art, s);
 
       var body = document.createElement('span');
       body.className = 'card-body';
@@ -341,8 +399,15 @@
       nm.textContent = s.name;
       var meta = document.createElement('span');
       meta.className = 'card-meta';
-      var catLabel = (CATEGORIES.filter(function (c) { return c.id === s.cat; })[0] || {}).label || '';
-      meta.textContent = (catLabel || s.sub) + (s.bitrate ? ' · ' + s.bitrate + ' kbps' : '');
+      var dot = document.createElement('i');
+      dot.className = 'cat-dot';
+      dot.style.background = 'hsl(' + tintFor(s) + ',64%,58%)';
+      var txt = document.createElement('span');
+      txt.textContent = (catLabel(s.cat) || s.sub) + (s.bitrate ? ' · ' + s.bitrate + ' kbps' : '');
+      txt.style.overflow = 'hidden';
+      txt.style.textOverflow = 'ellipsis';
+      meta.appendChild(dot);
+      meta.appendChild(txt);
       card.title = s.name + ' — ' + s.sub;
       body.appendChild(nm);
       body.appendChild(meta);
@@ -376,10 +441,11 @@
     var i = state.favorites.indexOf(id);
     if (i === -1) state.favorites.push(id); else state.favorites.splice(i, 1);
     save('re-favs', state.favorites);
+    renderChips();
     renderGrid();
   }
 
-  /* ---------- playback ---------- */
+  /* ---------- التشغيل ---------- */
   function setLoading(on) {
     document.body.classList.toggle('loading', !!on);
   }
@@ -394,10 +460,9 @@
 
   function updateNowPlaying(s) {
     els.nowName.textContent = s.name;
-    var catLabel = (CATEGORIES.filter(function (c) { return c.id === s.cat; })[0] || {}).label || '';
-    els.nowMeta.textContent = s.sub + (catLabel ? ' · ' + catLabel : '') + (s.bitrate ? ' · ' + s.bitrate + ' kbps' : '');
-    els.nowInitials.textContent = initials(s.name);
-    els.nowArt.setAttribute('style', artStyle(s.id));
+    var label = catLabel(s.cat);
+    els.nowMeta.textContent = s.sub + (label ? ' · ' + label : '') + (s.bitrate ? ' · ' + s.bitrate + ' kbps' : '');
+    fillArt(els.nowArt, s);
     els.onAir.innerHTML = '<i></i> بث مباشر';
     document.title = s.name + ' — راديو مصر';
     if (navigator.mediaSession && window.MediaMetadata) {
@@ -487,13 +552,13 @@
     } catch (e) {}
   }
 
-  /* ---------- search ---------- */
+  /* ---------- البحث ---------- */
   els.search.addEventListener('input', function () {
     state.query = els.search.value;
     renderGrid();
   });
 
-  /* ---------- keyboard ---------- */
+  /* ---------- الكيبورد ---------- */
   document.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea') return;
@@ -502,7 +567,23 @@
     else if (e.key === 'ArrowLeft') { e.preventDefault(); els.nextBtn.click(); }
   });
 
-  /* ---------- init ---------- */
+  /* ---------- خانة التواصل (واتساب) في معلومات المطور ---------- */
+  (function wireDevContact() {
+    if (!els.waLink) return;
+    if (WA_NUMBER) {
+      els.waLink.href = 'https://wa.me/' + WA_NUMBER;
+      els.waLink.classList.remove('is-pending');
+      els.waLink.setAttribute('aria-label', 'تواصل مع المطور على واتساب');
+      els.waLink.title = 'تواصل مع المطور على واتساب';
+    } else {
+      els.waLink.removeAttribute('href');
+      els.waLink.classList.add('is-pending');
+      els.waLink.setAttribute('aria-disabled', 'true');
+      els.waLink.title = 'رقم التواصل قريبًا';
+    }
+  })();
+
+  /* ---------- البداية ---------- */
   renderChips();
   renderGrid();
   var last = read('re-last', null);
